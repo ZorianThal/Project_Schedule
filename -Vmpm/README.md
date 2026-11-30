@@ -20,8 +20,10 @@
    npm start
    ```
 
-## Проверка Cloudflare Worker
-Воркер должен проксировать и `GET`, и `POST` запросы на `https://api.telegram.org`, сохраняя путь, метод, заголовки и тело:
+## Проверка Cloudflare Worker / Deno Deploy
+Если `*.workers.dev` блокируется провайдером, можно бесплатно развернуть прокси на **Deno Deploy** (`https://dash.deno.com`) из файла [deno-proxy/main.ts](deno-proxy/main.ts) и указать выданный URL (`https://<имя>.deno.dev`) в `.env` в `TELEGRAM_API_BASE`.
+
+Для Cloudflare Worker код аналогичен:
 ```js
 export default {
   async fetch(request) {
