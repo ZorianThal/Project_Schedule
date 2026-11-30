@@ -1,20 +1,83 @@
+import http from 'node:http';
+import https from 'node:https';
 import { config } from './config.js';
+
+const httpsAgent = new https.Agent({
+  keepAlive: true,
+  family: 4,
+});
+
+function postJson(urlString, payload, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(urlString);
+    const isHttps = url.protocol === 'https:';
+    const transport = isHttps ? https : http;
+    const body = JSON.stringify(payload);
+
+    const options = {
+      protocol: url.protocol,
+      hostname: url.hostname,
+      port: url.port || (isHttps ? 443 : 80),
+      path: `${url.pathname}${url.search}`,
+      method: 'POST',
+      timeout: timeoutMs,
+      family: 4,
+      agent: isHttps ? httpsAgent : undefined,
+      headers: {
+        Host: url.host,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+    };
+
+    if (config.telegramConnectIp) {
+      options.servername = url.hostname;
+      options.lookup = (_hostname, opts, cb) => {
+        if (typeof opts === 'function') {
+          return opts(null, config.telegramConnectIp, 4);
+        }
+        if (opts && opts.all) {
+          return cb(null, [{ address: config.telegramConnectIp, family: 4 }]);
+        }
+        return cb(null, config.telegramConnectIp, 4);
+      };
+    }
+
+    const req = transport.request(options, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let data = null;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          // handled below
+        }
+        if (res.statusCode < 200 || res.statusCode >= 300 || !data?.ok) {
+          const desc = data?.description || `HTTP ${res.statusCode}`;
+          return reject(new Error(desc));
+        }
+        resolve(data.result);
+      });
+    });
+
+    req.on('timeout', () => {
+      req.destroy(new Error(`Request timeout after ${timeoutMs}ms`));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
 
 export async function callTelegram(method, payload = {}, timeoutMs = config.requestTimeoutMs) {
   const url = `${config.telegramApiBase}/bot${config.botToken}/${method}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-
-  const data = await res.json().catch(() => null);
-  if (!res.ok || !data?.ok) {
-    const desc = data?.description || `HTTP ${res.status}`;
-    throw new Error(`Telegram API ${method} failed: ${desc}`);
+  try {
+    return await postJson(url, payload, timeoutMs);
+  } catch (err) {
+    throw new Error(`Telegram API ${method} failed: ${err.message}`);
   }
-  return data.result;
 }
 
 export function getUpdates(offset, timeout = config.pollTimeoutSec) {
@@ -25,7 +88,7 @@ export function getUpdates(offset, timeout = config.pollTimeoutSec) {
       timeout,
       allowed_updates: ['message', 'callback_query'],
     },
-    (timeout + 10) * 1000
+    (timeout + 15) * 1000
   );
 }
 
