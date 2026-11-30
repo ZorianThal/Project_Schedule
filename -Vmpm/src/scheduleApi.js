@@ -195,7 +195,7 @@ export function formatDaySchedule(lessons, isoDate, title, kind) {
     .filter((l) => (l.дата || '').startsWith(isoDate))
     .sort((a, b) => (a.начало || '').localeCompare(b.начало || ''));
 
-  const header = `📅 <b>${escapeHtml(title)}</b> — ${formatRuDate(isoDate)}`;
+  const header = `<b>${escapeHtml(title)}</b> — ${formatRuDate(isoDate)}`;
   if (dayLessons.length === 0) {
     return `${header}\n\nЗанятий нет.`;
   }
@@ -206,7 +206,7 @@ export function formatDaySchedule(lessons, isoDate, title, kind) {
 }
 
 export function formatWeekSchedule(lessons, title, kind) {
-  const header = `🗓 <b>${escapeHtml(title)}</b> — расписание на неделю`;
+  const header = `<b>${escapeHtml(title)}</b> — расписание на неделю`;
   if (lessons.length === 0) {
     return `${header}\n\nНа эту неделю занятий нет.`;
   }

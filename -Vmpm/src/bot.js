@@ -14,14 +14,14 @@ import { getUser, updateUser } from './userStore.js';
 function mainMenuKeyboard(user) {
   const rows = [
     [
-      { text: '🎓 По группе', callback_data: 'mode:g' },
-      { text: '👨‍🏫 По преподавателю', callback_data: 'mode:t' },
+      { text: 'По группе', callback_data: 'mode:g' },
+      { text: 'По преподавателю', callback_data: 'mode:t' },
     ],
   ];
   if (user?.defaultKind && user?.defaultId) {
     rows.push([
       {
-        text: `📌 Моё расписание (${user.defaultName})`,
+        text: `Моё расписание (${user.defaultName})`,
         callback_data: 'my',
       },
     ]);
@@ -31,7 +31,7 @@ function mainMenuKeyboard(user) {
 
 function scheduleKeyboard(kind, id, activePeriod, isSaved) {
   const btn = (period, label) => ({
-    text: activePeriod === period ? `• ${label} •` : label,
+    text: activePeriod === period ? `[${label}]` : label,
     callback_data: `view:${kind}:${id}:${period}`,
   });
 
@@ -41,9 +41,9 @@ function scheduleKeyboard(kind, id, activePeriod, isSaved) {
   ];
 
   if (!isSaved) {
-    rows.push([{ text: '⭐ Сохранить по умолчанию', callback_data: `save:${kind}:${id}` }]);
+    rows.push([{ text: 'Сохранить по умолчанию', callback_data: `save:${kind}:${id}` }]);
   }
-  rows.push([{ text: '🔍 Новый поиск', callback_data: 'menu' }]);
+  rows.push([{ text: 'Новый поиск', callback_data: 'menu' }]);
   return { inline_keyboard: rows };
 }
 
@@ -86,7 +86,7 @@ async function handleMessage(msg) {
     updateUser(chatId, { mode: 'all' });
     await sendMessage(
       chatId,
-      '👋 <b>Бот расписания</b>\n\nОтправьте название группы (например, <code>24-А-3-11</code>) или фамилию преподавателя, чтобы получить расписание.\n\nТакже можете выбрать режим поиска кнопками ниже:',
+      '<b>Бот расписания</b>\n\nОтправьте название группы (например, <code>24-А-3-11</code>) или фамилию преподавателя, чтобы получить расписание.\n\nТакже можете выбрать режим поиска кнопками ниже:',
       mainMenuKeyboard(user)
     );
     return;
@@ -99,7 +99,7 @@ async function handleMessage(msg) {
     } else {
       await sendMessage(
         chatId,
-        'У вас ещё не сохранена группа или преподаватель. Найдите их через поиск и нажмите «⭐ Сохранить по умолчанию».',
+        'У вас ещё не сохранена группа или преподаватель. Найдите их через поиск и нажмите «Сохранить по умолчанию».',
         mainMenuKeyboard(user)
       );
     }
@@ -128,7 +128,7 @@ async function handleMessage(msg) {
   const keyboard = {
     inline_keyboard: matches.map((m) => [
       {
-        text: `${m.kind === 'g' ? '🎓' : '👨‍🏫'} ${m.name}`,
+        text: `${m.kind === 'g' ? 'Группа:' : 'Преп.:'} ${m.name}`,
         callback_data: `view:${m.kind}:${m.id}:today`,
       },
     ]),
@@ -167,10 +167,10 @@ async function handleCallback(cq) {
       updateUser(chatId, { mode });
       const prompt =
         mode === 'g'
-          ? '🎓 Введите название группы (например, <code>24-А-3-11</code>):'
-          : '👨‍🏫 Введите фамилию преподавателя:';
+          ? 'Введите название группы (например, <code>24-А-3-11</code>):'
+          : 'Введите фамилию преподавателя:';
       await editMessageText(chatId, messageId, prompt, {
-        inline_keyboard: [[{ text: '← Назад', callback_data: 'menu' }]],
+        inline_keyboard: [[{ text: 'Назад', callback_data: 'menu' }]],
       });
       await answerCallbackQuery(cq.id);
       return;
@@ -235,7 +235,7 @@ export async function processUpdate(update) {
     if (chatId) {
       await sendMessage(
         chatId,
-        '⚠️ Не удалось получить расписание. Попробуйте позже.'
+        'Не удалось получить расписание. Попробуйте позже.'
       ).catch(() => {});
     }
     if (update.callback_query?.id) {
