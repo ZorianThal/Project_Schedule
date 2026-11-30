@@ -20,6 +20,19 @@
    npm start
    ```
 
+## Деплой на Render (бесплатно, без прокси)
+1. В Render выберите **New → Web Service** и подключите репозиторий `ZorianThal/Project_Schedule`.
+2. Настройки сервиса:
+   - **Root Directory:** `-Vmpm`
+   - **Runtime:** `Node`
+   - **Build Command:** *(оставить пустым или `node -v`)*
+   - **Start Command:** `npm start`
+   - **Instance Type:** `Free`
+3. В **Environment Variables** добавьте:
+   - `BOT_TOKEN` — ваш токен от `@BotFather`
+   *(переменную `TELEGRAM_API_BASE` добавлять не нужно — по умолчанию используется `https://api.telegram.org`)*
+4. Чтобы сервис не засыпал через 15 минут простоя, добавьте пинг на `https://<ваш-сервис>.onrender.com/health` раз в 5–10 минут через **UptimeRobot** или **cron-job.org**.
+
 ## Проверка Cloudflare Worker / Deno Deploy
 Если `*.workers.dev` блокируется провайдером, можно бесплатно развернуть прокси на **Deno Deploy** (`https://dash.deno.com`) из файла [deno-proxy/main.ts](deno-proxy/main.ts) и указать выданный URL (`https://<имя>.deno.dev`) в `.env` в `TELEGRAM_API_BASE`.
 

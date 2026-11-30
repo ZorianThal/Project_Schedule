@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { processUpdate } from './bot.js';
 import { config } from './config.js';
 import { getGroups, getTeachers } from './scheduleApi.js';
@@ -10,10 +11,31 @@ if (!config.botToken) {
 }
 
 let running = true;
+let healthServer = null;
+
+function startHealthServer() {
+  const port = Number(process.env.PORT);
+  if (!port) return;
+
+  healthServer = http.createServer((req, res) => {
+    if (req.url === '/' || req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('OK');
+      return;
+    }
+    res.writeHead(404);
+    res.end('Not Found');
+  });
+
+  healthServer.listen(port, '0.0.0.0', () => {
+    console.log(`Health server listening on port ${port}`);
+  });
+}
 
 function shutdown(signal) {
   console.log(`\nReceived ${signal}, shutting down...`);
   running = false;
+  if (healthServer) healthServer.close();
   flushUserStore();
   process.exit(0);
 }
@@ -23,6 +45,7 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 async function main() {
   loadUserStore();
+  startHealthServer();
 
   console.log(`Telegram API base: ${config.telegramApiBase}`);
   console.log(`Schedule API base: ${config.scheduleApiBase}`);
