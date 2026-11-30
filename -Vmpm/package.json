@@ -1,0 +1,14 @@
+{
+  "name": "student39-schedule-bot",
+  "version": "1.0.0",
+  "description": "Lightweight zero-dependency Telegram bot for intra.student39.ru schedule with Cloudflare Worker proxy support",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
